@@ -236,6 +236,15 @@ h2 small {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
+.photo-group {
+  grid-column: 1 / -1;
+  margin: 12px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.photo-group:first-child {
+  margin-top: 0;
+}
 .photo {
   background: #e9e3ec;
   position: relative;
@@ -248,14 +257,45 @@ h2 small {
   object-fit: contain;
   pointer-events: none;
 }
-.photo span {
-  position: absolute;
-  right: 4px;
-  bottom: 3px;
-  background: var(--paper);
+.photos .photo {
+  display: grid;
+  grid-template-rows: 86px auto;
+  align-content: start;
+  gap: 5px;
+  height: auto;
+  min-width: 0;
+  padding: 5px 4px 7px;
+  color: var(--ink);
+}
+.photo-caption {
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.photo:hover, .photo:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.crop-toggle {
+  grid-column: 1 / -1;
+  justify-self: start;
   font-size: 12px;
-  width: 18px;
-  border-radius: 50%;
+  color: var(--ink);
+  background: transparent;
+  border-bottom: 1px solid currentColor;
+  padding: 5px 0;
+}
+.crop-toggle[hidden] { display: none; }
+.back-to-photos { display: none; }
+@media (max-width: 760px) {
+  .back-to-photos {
+    display: inline-block;
+    white-space: nowrap;
+    font-size: 11px;
+    color: var(--ink);
+    margin: 0 8px 0 auto;
+  }
 }
 .edit {
   border-top: 1px solid var(--ink);

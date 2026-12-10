@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#4c1269" />
     <title>OMOCHI TOUCH — Art Playground</title>
-    <link rel="stylesheet" href="style.css?v=20261029-14" />
+    <link rel="stylesheet" href="style.css?v=20261210-photo" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' https://www.youtube.com https://www.googletagmanager.com 'sha256-Ec1Imlbk+c0eIxxPWwqwPwBGjyn3kYV1yXY3NG6+aEY=' 'sha256-F28V1XHvCzMB9n3O5Qnp8rL+038M8E7qcaIavEBefC4=' 'sha256-J+r1UJ6Q9WfO/IqdD1duCTocOBz+OaVF11JnQKe06K4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'none'"
@@ -145,6 +145,7 @@
             ><button id="front">前面へ</button><button id="back">背面へ</button
             ><button id="delete">削除</button>
           </div>
+          <button id="cropToggle" class="crop-toggle" hidden>おもちに寄る</button>
         </section>
         <div class="canvas-wrap">
           <canvas
@@ -152,14 +153,14 @@
             width="1000"
             height="1250"
             tabindex="0"
-            aria-label="作品。写真・文字を1本指で移動、2本指で拡大・縮小と回転。左端用の顔パーツは回転できません。選択した写真・文字は矢印キーで移動できます。"
+            aria-label="作品。写真・文字をドラッグまたは矢印キーで移動。写真は四隅をドラッグ、または2本指で拡大・縮小と回転。大きさと回転のスライダーでも調整できます。"
           ></canvas>
-          <div class="canvas-note">1本指で移動 · 2本指で拡大・縮小と回転</div>
+          <div class="canvas-note">ドラッグで移動。写真の四隅か、2本指で拡大・縮小と回転。</div>
         </div>
         <div class="workbar">
           <span id="status" role="status" aria-live="polite"
             >好きなOMOCHIを、好きな場所へ。</span
-          ><button id="undo" title="ひとつ戻す">↶ 戻す</button>
+          ><a class="back-to-photos" href="#photo-picker">素材を選ぶ ↓</a><button id="undo" title="ひとつ戻す">↶ 戻す</button>
         </div>
       </section>
       <aside>
@@ -174,7 +175,7 @@
         <p id="sfxStatus" class="sfx-status" role="status">
           制作のステップごとに音が変わります。音が出ないときは「音を試す」をタップ。端末の音量・消音設定もご確認ください。
         </p>
-        <section class="ingredient">
+        <section class="ingredient" id="photo-picker">
           <h2><b>01</b> OMOCHIを添える <small>OMOCHI</small></h2>
           <div class="tabs" role="group" aria-label="写真の種類">
             <button data-mode="cut" aria-pressed="true">切り抜き</button
@@ -326,7 +327,7 @@
       <div class="footer-credit">
         ART DIRECTION & LOVE<br />
         <a href="https://djnaoyaman.github.io/profile.html" target="_blank" rel="noopener" class="credit-link">作者について ↗</a>
-        <div class="site-update">サイト最終更新：<time data-site-updated datetime="2026-11-01">2026年11月1日（JST）</time></div>
+        <div class="site-update">サイト最終更新：<time data-site-updated datetime="2026-12-10">2026年12月10日（JST）</time></div>
         <details class="analytics-choice">
           <summary>プライバシー</summary>
           <p>利用状況の把握にGoogle Analyticsを使用します。写真・入力した文字・作品は送信しません。広告向け連携は無効です。</p>
@@ -352,8 +353,8 @@
       ><button id="shareImage" hidden>画像を共有・保存 ↗</button
       ><a id="openImage" target="_blank" rel="noopener">画像だけを開く ↗</a>
     </dialog>
-    <script src="assets.js?v=20261030-18"></script>
-    <script src="app.js?v=20261029-14"></script>
+    <script src="assets.js?v=20261210-photo"></script>
+    <script src="app.js?v=20261210-photo"></script>
     <script src="music-data.js?v=20261029-5"></script>
     <script src="music.js?v=20261029-15"></script>
     <script src="sound.js?v=20261029-9"></script>
@@ -361,4 +362,3 @@
     <script src="analytics.js?v=20261029-16"></script>
   </body>
 </html>
-

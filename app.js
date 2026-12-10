@@ -74,15 +74,21 @@ let state = {
   },
   selected = "first",
   mode = "cut",
-  history = [],
-  loaded = false;
+  history = [];
 const brandImage = new Image();
 brandImage.src = "assets/omochi-touch-primary-purple.png";
-const images = ASSETS.map((a) => {
-  let i = new Image();
-  i.src = a.src;
-  return i;
-});
+const images = new Map();
+function imageFor(index) {
+  const src = ASSETS[index].src;
+  if (!images.has(src)) {
+    const img = new Image();
+    img.onload = () => draw();
+    img.onerror = () => tell("写真を読み込めませんでした。もう一度ページを開いてください。");
+    images.set(src, img);
+    img.src = src;
+  }
+  return images.get(src);
+}
 try {
   const v = JSON.parse(localStorage.getItem("omochi-cooking-v1"));
   if (
@@ -524,36 +530,48 @@ function drawText(c, o, selection) {
   }
   c.restore();
 }
-function maxWidth(o) {
-  return o.type === "text" ? 900 : ASSETS[o.asset]?.maxW || 900;
-}
+const MIN_WIDTH = 80, MAX_WIDTH = 900;
 function dims(o) {
   if (o.type === "text") return { h: textLayout(o).h };
-  const a = ASSETS[o.asset],
-    crop = a.crop || [
+  const a = ASSETS[o.asset], image = imageFor(o.asset),
+    crop = (o.detail && a.detailCrop) || a.crop || [
       0,
       0,
-      images[o.asset].naturalWidth,
-      images[o.asset].naturalHeight,
+      image.naturalWidth,
+      image.naturalHeight,
     ];
-  return { crop, h: (o.w * crop[3]) / crop[2] };
+  return { crop, h: o.w / (a.frameRatio || crop[2] / crop[3]) };
 }
 function drawItem(c, o, selection = false) {
   if (o.type === "text") {
     drawText(c, o, selection);
     return;
   }
-  let i = images[o.asset];
+  const asset = ASSETS[o.asset], i = imageFor(o.asset);
   if (!i.complete || !i.naturalWidth) return;
   let { crop, h } = dims(o);
   c.save();
   c.translate(o.x, o.y);
   c.rotate((o.r * Math.PI) / 180);
-  if (ASSETS[o.asset].mode === "photo") {
+  if (asset.mode === "photo") {
     c.fillStyle = "#f5f0e6";
     c.fillRect(-o.w / 2 - 12, -h / 2 - 12, o.w + 24, h + 24);
   }
-  c.drawImage(i, ...crop, -o.w / 2, -h / 2, o.w, h);
+  let imageW = o.w, imageH = h;
+  c.save();
+  if (asset.paper) {
+    c.fillStyle = asset.paper;
+    c.fillRect(-o.w / 2, -h / 2, o.w, h);
+    const fit = .92 * Math.min(o.w / crop[2], h / crop[3]);
+    imageW = crop[2] * fit;
+    imageH = crop[3] * fit;
+  } else if (asset.mode === "cut") {
+    c.shadowColor = "rgba(47, 32, 55, .24)";
+    c.shadowBlur = 3 * Math.hypot(c.getTransform().a, c.getTransform().b);
+    c.shadowOffsetY = 1;
+  }
+  c.drawImage(i, ...crop, -imageW / 2, -imageH / 2, imageW, imageH);
+  c.restore();
   if (selection) {
     c.strokeStyle = "#ff8c48";
     c.lineWidth = 2;
@@ -563,7 +581,12 @@ function drawItem(c, o, selection = false) {
     for (const x of [-o.w / 2 - 7, o.w / 2 + 7])
       for (const y of [-h / 2 - 7, h / 2 + 7]) {
         c.fillStyle = "#ff8c48";
-        c.fillRect(x - 4, y - 4, 8, 8);
+        const radius = 4.5 * W / art.getBoundingClientRect().width;
+        c.beginPath();
+        c.arc(x, y, radius, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = "#fff";
+        c.stroke();
       }
   }
   c.restore();
@@ -594,11 +617,7 @@ function draw(c = ctx, sel = true) {
 }
 function refresh() {
   state.items.forEach((o) => {
-    o.w = Math.max(80, Math.min(maxWidth(o), o.w));
-    if (o.asset === 0) {
-      o.x = o.w / 2;
-      o.r = 0;
-    }
+    o.w = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, o.w));
   });
   draw();
   $("#seriesName").textContent = "OMOCHI × " + names[state.pattern];
@@ -622,12 +641,16 @@ function refresh() {
     (e) => (e.disabled = e.id === "reset" ? false : !o),
   );
   if (o) {
-    $("#size").max = maxWidth(o);
+    $("#size").max = MAX_WIDTH;
     $("#size").value = o.w;
     $("#rotation").value = o.r;
-    $("#rotation").disabled = o.asset === 0;
     $("#sizeVal").value = Math.round(o.w / 10) + "%";
-    $("#rotationVal").value = o.r + "°";
+    $("#rotationVal").value = Math.round(o.r) + "°";
+  }
+  const cropToggle = $("#cropToggle");
+  cropToggle.hidden = !o || o.type === "text" || !ASSETS[o.asset].detailCrop;
+  if (!cropToggle.hidden) {
+    cropToggle.textContent = o.detail ? "写真全体を表示" : "おもちに寄る";
   }
   $("#undo").disabled = !history.length;
   syncTextEditor();
@@ -665,22 +688,29 @@ palettes.forEach((p, i) => {
 });
 function photoMenu() {
   $("#photos").replaceChildren();
-  ASSETS.map((a, i) => ({ a, i }))
-    .sort((x, y) => (y.i === 9) - (x.i === 9))
-    .forEach(({ a, i }) => {
-      if (a.mode !== mode) return;
+  const groups = mode === "cut"
+    ? ["表情としぐさ", "横向きと寝姿", "立ち姿とおすわり", "ゲスト"]
+    : ["カラー台紙", "ポートレート", "風景と暮らし"];
+  for (const group of groups) {
+    const heading = document.createElement("h3");
+    heading.className = "photo-group";
+    heading.textContent = group;
+    $("#photos").append(heading);
+    ASSETS.forEach((a, i) => {
+      if (a.mode !== mode || a.group !== group) return;
       let b = document.createElement("button");
       b.className = "photo";
       b.setAttribute("aria-label", a.label + " を追加");
       let img = new Image();
       img.src = a.thumb || a.src;
-      img.alt = a.alt || "OMOCHI " + a.label;
+      img.alt = "";
       img.loading = "lazy";
       img.decoding = "async";
       b.append(img);
-      let plus = document.createElement("span");
-      plus.textContent = "+";
-      b.append(plus);
+      const caption = document.createElement("span");
+      caption.className = "photo-caption";
+      caption.textContent = a.caption;
+      b.append(caption);
       b.onclick = () => {
         if (state.items.length >= 60) {
           tell("最大60枚まで配置できます。");
@@ -693,23 +723,30 @@ function photoMenu() {
           asset: i,
           x: 400 + Math.random() * 200,
           y: 550 + Math.random() * 150,
-          w: Math.min(a.maxW || 900, mode === "cut" ? 400 : 350),
+          w: a.initialW,
+          ...(a.detailCrop ? { detail: true } : {}),
           r: 0,
         });
         selected = id;
         refresh();
-        tell(
-          i === 0
-            ? "顔パーツは左端に固定。上下移動・サイズ調整ができます。"
-            : a.maxW
-              ? "小さめの精密切り抜きです。画質を保つため拡大に上限があります。"
-              : "OMOCHIを追加しました。ドラッグで移動。",
-        );
+        if (window.matchMedia("(max-width: 760px)").matches) {
+          art.scrollIntoView({ block: "center", behavior: "instant" });
+          art.focus({ preventScroll: true });
+        }
+        tell(a.caption + "を追加しました。");
         emitAction("photo_add", { asset_id: i });
       };
       $("#photos").append(b);
     });
+  }
 }
+$("#cropToggle").onclick = () => {
+  const o = current();
+  if (!o || o.type === "text" || !ASSETS[o.asset].detailCrop) return;
+  remember();
+  o.detail = !o.detail;
+  refresh();
+};
 $$("[data-mode]").forEach(
   (b) =>
     (b.onclick = () => {
@@ -726,7 +763,7 @@ for (const [id, key] of [
   e.addEventListener("pointerdown", remember);
   e.addEventListener("change", () => emitAction("transform_end"));
   e.addEventListener("keydown", (e) => {
-    if (e.key.startsWith("Arrow")) remember();
+    if (e.key.startsWith("Arrow") || ["Home", "End", "PageUp", "PageDown"].includes(e.key)) remember();
   });
   e.oninput = () => {
     let o = current();
@@ -805,7 +842,41 @@ function point(e) {
 }
 const activePointers = new Map();
 let drag = null,
-  gesture = null;
+  gesture = null,
+  corner = null;
+function localPoint(p, o) {
+  const angle = -o.r * Math.PI / 180, dx = p.x - o.x, dy = p.y - o.y;
+  return { x: dx * Math.cos(angle) - dy * Math.sin(angle), y: dx * Math.sin(angle) + dy * Math.cos(angle) };
+}
+function onCorner(p, o) {
+  if (!o || o.type === "text" || !imageFor(o.asset).naturalWidth) return false;
+  const local = localPoint(p, o);
+  const dx = Math.abs(local.x) - (o.w / 2 + 7);
+  const dy = Math.abs(local.y) - (dims(o).h / 2 + 7);
+  return Math.hypot(dx, dy) < 12 * W / art.getBoundingClientRect().width;
+}
+const alphaMasks = new Map();
+function containsPoint(o, p) {
+  if (o.type !== "text" && !imageFor(o.asset).naturalWidth) return false;
+  const { x, y } = localPoint(p, o), { crop, h } = dims(o);
+  if (Math.abs(x) > o.w / 2 || Math.abs(y) > h / 2) return false;
+  if (o.type === "text" || ASSETS[o.asset].mode === "photo") return true;
+  if (!alphaMasks.has(o.asset)) {
+    const mask = document.createElement("canvas");
+    mask.width = 96;
+    mask.height = Math.max(1, Math.round(96 * crop[3] / crop[2]));
+    const c = mask.getContext("2d", { willReadFrequently: true });
+    c.drawImage(imageFor(o.asset), ...crop, 0, 0, mask.width, mask.height);
+    alphaMasks.set(o.asset, c.getImageData(0, 0, mask.width, mask.height));
+  }
+  const mask = alphaMasks.get(o.asset);
+  const mx = Math.min(mask.width - 1, Math.floor((x / o.w + .5) * mask.width));
+  const my = Math.min(mask.height - 1, Math.floor((y / h + .5) * mask.height));
+  return mask.data[(my * mask.width + mx) * 4 + 3] > 12;
+}
+function rotationFrom(start, angle) {
+  return ((start + angle * 180 / Math.PI + 540) % 360) - 180;
+}
 function pair() {
   const p = [...activePointers.values()];
   return {
@@ -816,31 +887,30 @@ function pair() {
   };
 }
 art.onpointerdown = (e) => {
-  if (!loaded || e.button > 0 || activePointers.size >= 2) return;
+  if (e.button > 0 || activePointers.size >= 2) return;
   let p = point(e);
   if (activePointers.size === 0) {
-    let hit = [...state.items].reverse().find((o) => {
-      if (o.type !== "text" && !images[o.asset].naturalWidth) return false;
-      let t = (-o.r * Math.PI) / 180,
-        dx = p.x - o.x,
-        dy = p.y - o.y,
-        x = dx * Math.cos(t) - dy * Math.sin(t),
-        y = dx * Math.sin(t) + dy * Math.cos(t);
-      return Math.abs(x) < o.w / 2 && Math.abs(y) < dims(o).h / 2;
-    });
+    const handle = onCorner(p, current());
+    const hit = handle ? current() : [...state.items].reverse().find(o => containsPoint(o, p));
     selected = hit?.id;
     if (!hit) {
       refresh();
       return;
     }
     remember();
-    drag = { id: hit.id, x: p.x - hit.x, y: p.y - hit.y };
+    const dx = p.x - hit.x, dy = p.y - hit.y;
+    if (handle) {
+      corner = { w: hit.w, r: hit.r, distance: Math.max(1, Math.hypot(dx, dy)), angle: Math.atan2(dy, dx) };
+    } else {
+      drag = { id: hit.id, x: dx, y: dy };
+    }
   }
   if (!current()) return;
   activePointers.set(e.pointerId, p);
   art.setPointerCapture(e.pointerId);
   if (activePointers.size === 2) {
     gesture = { ...pair(), item: { ...current() } };
+    corner = null;
     drag = null;
   }
   refresh();
@@ -855,31 +925,23 @@ art.onpointermove = (e) => {
     const g = pair(),
       scale = g.distance / gesture.distance,
       angle = g.angle - gesture.angle;
-    const w = Math.max(80, Math.min(maxWidth(o), gesture.item.w * scale)),
+    const w = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, gesture.item.w * scale)),
       ratio = w / gesture.item.w;
     const dx = gesture.item.x - gesture.cx,
       dy = gesture.item.y - gesture.cy;
     o.w = w;
-    o.r =
-      o.asset === 0
-        ? 0
-        : ((gesture.item.r + (angle * 180) / Math.PI + 540) % 360) - 180;
-    o.x =
-      o.asset === 0
-        ? w / 2
-        : Math.max(
-            0,
-            Math.min(
-              W,
-              g.cx + ratio * (dx * Math.cos(angle) - dy * Math.sin(angle)),
-            ),
-          );
+    o.r = rotationFrom(gesture.item.r, angle);
+    o.x = Math.max(0, Math.min(W, g.cx + ratio * (dx * Math.cos(angle) - dy * Math.sin(angle))));
     o.y = Math.max(
       0,
       Math.min(H, g.cy + ratio * (dx * Math.sin(angle) + dy * Math.cos(angle))),
     );
+  } else if (corner) {
+    const dx = p.x - o.x, dy = p.y - o.y;
+    o.w = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, corner.w * Math.hypot(dx, dy) / corner.distance));
+    o.r = rotationFrom(corner.r, Math.atan2(dy, dx) - corner.angle);
   } else if (drag) {
-    o.x = o.asset === 0 ? o.w / 2 : Math.max(0, Math.min(W, p.x - drag.x));
+    o.x = Math.max(0, Math.min(W, p.x - drag.x));
     o.y = Math.max(0, Math.min(H, p.y - drag.y));
   }
   draw();
@@ -892,6 +954,7 @@ art.onpointerup = (e) => {
   if (!activePointers.has(e.pointerId)) return;
   activePointers.delete(e.pointerId);
   gesture = null;
+  corner = null;
   if (activePointers.size === 1 && current()) {
     const p = [...activePointers.values()][0];
     drag = { id: current().id, x: p.x - current().x, y: p.y - current().y };
@@ -904,6 +967,7 @@ art.onpointercancel = (e) => {
   activePointers.clear();
   drag = null;
   gesture = null;
+  corner = null;
   refresh();
 };
 
@@ -1078,10 +1142,6 @@ $("#applyText").onclick = () => {
 let exportBlob = null,
   exportURL = null;
 $("#export").onclick = async () => {
-  if (!loaded) {
-    tell("写真の読み込み中です。少しお待ちください。");
-    return;
-  }
   const button = $("#export");
   button.disabled = true;
   try {
@@ -1092,7 +1152,7 @@ $("#export").onclick = async () => {
         ...new Set(
           state.items.filter((o) => o.type !== "text").map((o) => o.asset),
         ),
-      ].map((i) => images[i].decode()),
+      ].map((i) => imageFor(i).decode()),
     );
     let c = document.createElement("canvas");
     c.width = 2000;
@@ -1163,22 +1223,6 @@ $("#downloadLink").onclick = () => {
     "ダウンロードが始まらない場合は画像を長押し、または「画像だけを開く」から保存してください。";
 };
 $("#closeDialog").onclick = () => $("#downloadDialog").close();
-Promise.all(
-  images.map((i) =>
-    i
-      .decode()
-      .then(() => {
-        loaded = true;
-        refresh();
-      })
-      .catch(() => {
-        tell("一部の写真を読み込めませんでした。他の写真は引き続き使えます。");
-      }),
-  ),
-).then(() => {
-  loaded = images.some((i) => i.naturalWidth > 0);
-  refresh();
-});
 photoMenu();
 refresh();
 

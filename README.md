@@ -1,12 +1,12 @@
 # OMOCHI TOUCH
 
-An interactive art playground featuring OMOCHI. Twenty-four original procedural art series, eight palettes, six photographic cutouts and twenty-four framed photographs. Arrange, pinch to resize, twist to rotate and layer images; compositions stay in the browser and can be exported as PNG.
+An interactive art playground featuring OMOCHI. Twenty-four original procedural art series, eight palettes, 17 OMOCHI cutouts, one guest cutout and 30 photo layers, including six color-paper portraits. Arrange, pinch to resize, twist to rotate and layer images; compositions stay in the browser and can be exported as PNG.
 
 Includes thirty selections from CRATE DIGGIN’, Premium Cuts Listed and SUBURBIA CLASSICA. A visible YouTube player loads without autoplay; playback starts when the visitor taps its native play button. Images are not uploaded. Music is not included in PNG exports.
 
 Credit: 宮崎直哉 — https://djnaoyaman.github.io/profile.html
 
-Artwork is independently created, inspired by artistic movements; no official museum or movement-organization affiliation is claimed. OMOCHI photographs are non-generatively masked and color-adjusted without changing the subject's geometry. Photograph copyrights remain with their owner; repository visibility does not grant a license to reuse them. Nimbus Sans font license: `assets/FONT-LICENSE.txt`.
+Artwork is independently created, inspired by artistic movements; no official museum or movement-organization affiliation is claimed. The supplied cutouts retain their photographed poses. Cutout 01 has a locally retouched cheek edge. Cutouts N03 and N07 use assisted background removal and small contour repairs. Photograph copyrights remain with their owner; repository visibility does not grant a license to reuse them. Nimbus Sans font license: `assets/FONT-LICENSE.txt`.
 
 Static HTML/CSS/JavaScript; no build step. Serve this directory or enable GitHub Pages from the repository root.
 
