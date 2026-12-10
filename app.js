@@ -1139,7 +1139,11 @@ $("#applyText").onclick = () => {
   tell("文字を更新しました。");
   emitAction("text_update");
 };
-let exportBlob = null,
+// This only changes the saving instructions; sharing still uses feature detection.
+const usesApplePhotos = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+if (usesApplePhotos) $("#export").firstChild.textContent = "写真に保存 ";
+let exportFile = null,
   exportURL = null;
 $("#export").onclick = async () => {
   const button = $("#export");
@@ -1177,19 +1181,26 @@ $("#export").onclick = async () => {
     }
     if (exportURL) URL.revokeObjectURL(exportURL);
     exportURL = url;
-    exportBlob = blob;
     $("#downloadLink").href = url;
     $("#openImage").href = url;
+    exportFile = null;
     let share = false;
     try {
-      share = !!navigator.canShare?.({
-        files: [new File([blob], "OMOCHI-TOUCH.png", { type: "image/png" })],
-      });
+      exportFile = new File([blob], "OMOCHI-TOUCH.png", { type: "image/png" });
+      share = typeof navigator.share === "function" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [exportFile] });
     } catch {}
     $("#shareImage").hidden = !share;
+    $("#exportTitle").textContent = usesApplePhotos ? "写真に保存" : "作品を保存";
+    $("#photoSaveGuide").hidden = !usesApplePhotos;
+    $("#photoSaveHelp").hidden = !usesApplePhotos;
+    $("#fileSaveOptions").open = !usesApplePhotos;
+    preview.setAttribute("aria-describedby", usesApplePhotos ? "photoSaveGuide" : "exportStatus");
     $("#exportStatus").textContent =
-      "2000 × 2500 px・PNG。保存が始まらない場合は、画像を長押しするか「画像だけを開く」へ。";
+      "2000 × 2500 px・PNG";
     $("#downloadDialog").showModal();
+    $("#downloadDialog").scrollTop = 0;
     tell("2000 × 2500 px の作品ができました。");
     emitAction("export_generated", { item_count: state.items.length });
   } catch (e) {
@@ -1203,24 +1214,26 @@ $("#export").onclick = async () => {
   }
 };
 $("#shareImage").onclick = async () => {
-  if (!exportBlob) return;
+  const button = $("#shareImage");
+  if (!exportFile || button.disabled) return;
+  button.disabled = true;
   try {
-    await navigator.share({
-      files: [
-        new File([exportBlob], "OMOCHI-TOUCH.png", { type: "image/png" }),
-      ],
-      title: "OMOCHI TOUCH",
-    });
-    $("#exportStatus").textContent = "共有メニューから保存先を選べます。";
+    // The file is ready before this tap so Safari keeps user activation.
+    // A resolved share does not tell us whether the image was saved to Photos.
+    await navigator.share({ files: [exportFile] });
   } catch (e) {
     if (e.name !== "AbortError")
-      $("#exportStatus").textContent =
-        "共有できませんでした。画像の長押し、またはPNGダウンロードをご利用ください。";
+      $("#exportStatus").textContent = usesApplePhotos
+        ? "作品を長押しして「“写真”に保存」を選んでください。メニューが出ない場合は「画像だけを開く」からお試しください。"
+        : "「PNGをダウンロード」または「画像だけを開く」から保存してください。";
+  } finally {
+    button.disabled = false;
   }
 };
 $("#downloadLink").onclick = () => {
-  $("#exportStatus").textContent =
-    "ダウンロードが始まらない場合は画像を長押し、または「画像だけを開く」から保存してください。";
+  $("#exportStatus").textContent = usesApplePhotos
+    ? "PNGをファイルとして保存します。写真に保存するときは、上の作品を長押ししてください。"
+    : "ダウンロードが始まらない場合は「画像だけを開く」から保存してください。";
 };
 $("#closeDialog").onclick = () => $("#downloadDialog").close();
 photoMenu();

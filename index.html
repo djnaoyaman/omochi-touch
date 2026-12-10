@@ -8,7 +8,7 @@
     />
     <meta name="theme-color" content="#4c1269" />
     <title>OMOCHI TOUCH — Art Playground</title>
-    <link rel="stylesheet" href="style.css?v=20261210-photo" />
+    <link rel="stylesheet" href="style.css?v=20261210-photos-save" />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' https://www.youtube.com https://www.googletagmanager.com 'sha256-Ec1Imlbk+c0eIxxPWwqwPwBGjyn3kYV1yXY3NG6+aEY=' 'sha256-F28V1XHvCzMB9n3O5Qnp8rL+038M8E7qcaIavEBefC4=' 'sha256-J+r1UJ6Q9WfO/IqdD1duCTocOBz+OaVF11JnQKe06K4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'none'"
@@ -311,7 +311,7 @@
           / Ctrl+Dで登録できます。
         </p>
         <p>
-          作品の配置はこのブラウザに保存されます。別端末への同期やオフライン再生には対応していません。完成した作品は「作品を保存」からPNGに。音楽は画像に含まれません。
+          作品の配置はこのブラウザに保存されます。別端末への同期やオフライン再生には対応していません。完成した作品は保存ボタンからPNGに。iPhone・iPadでは作品画像を長押しして「“写真”に保存」を選べます。音楽は画像に含まれません。
         </p>
       </details>
     </section>
@@ -339,22 +339,34 @@
       </div>
       <span>MADE TO BE PLAYED WITH.<br />NOT TO BE PERFECT.</span>
     </footer>
-    <dialog id="downloadDialog">
-      <button id="closeDialog" class="close" aria-label="閉じる">×</button>
-      <h2>Your little masterpiece.</h2>
-      <p id="exportStatus" role="status">
-        画像を長押しして保存、または下のボタンから。
+    <dialog id="downloadDialog" aria-labelledby="exportTitle">
+      <button id="closeDialog" class="close" aria-label="閉じる" autofocus>×</button>
+      <p class="export-eyebrow">YOUR LITTLE MASTERPIECE.</p>
+      <h2 id="exportTitle">作品を保存</h2>
+      <div id="photoSaveGuide" class="photo-save-guide" hidden>
+        <ol>
+          <li>下の作品を長押し</li>
+          <li>「“写真”に保存」を選ぶ</li>
+        </ol>
+        <p>「画像を保存」と表示される場合もあります。</p>
+      </div>
+      <img id="exportImage" alt="完成したOMOCHIの作品" />
+      <p id="exportStatus" role="status">2000 × 2500 px・PNG</p>
+      <div class="export-actions">
+        <button id="shareImage" hidden>画像を共有 ↗</button>
+        <a id="openImage" target="_blank" rel="noopener">画像だけを開く ↗</a>
+      </div>
+      <details id="fileSaveOptions" class="export-file-options" open>
+        <summary>ファイルとして保存する</summary>
+        <a id="downloadLink" download="OMOCHI-TOUCH.png" class="export"
+          >PNGをダウンロード ↗</a>
+      </details>
+      <p id="photoSaveHelp" class="export-help" hidden>
+        長押しのメニューが出ない場合は「画像だけを開く」から。アプリ内で開いている場合はSafariでお試しください。
       </p>
-      <img id="exportImage" alt="完成したOMOCHIの作品" /><a
-        id="downloadLink"
-        download="OMOCHI-TOUCH.png"
-        class="export"
-        >PNGをダウンロード ↗</a
-      ><button id="shareImage" hidden>画像を共有・保存 ↗</button
-      ><a id="openImage" target="_blank" rel="noopener">画像だけを開く ↗</a>
     </dialog>
     <script src="assets.js?v=20261210-photo"></script>
-    <script src="app.js?v=20261210-photo"></script>
+    <script src="app.js?v=20261210-photos-save"></script>
     <script src="music-data.js?v=20261029-5"></script>
     <script src="music.js?v=20261029-15"></script>
     <script src="sound.js?v=20261029-9"></script>

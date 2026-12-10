@@ -368,9 +368,11 @@ dialog {
   border: 0;
   background: var(--paper);
   color: var(--ink);
-  max-width: min(90vw, 500px);
+  width: min(92vw, 500px);
+  max-width: none;
   max-height: 90dvh;
   padding: 25px;
+  overflow: auto;
 }
 dialog::backdrop {
   background: #220530aa;
@@ -382,14 +384,68 @@ dialog h2 {
 dialog p {
   font-size: 11px;
 }
-dialog img {
-  width: 100%;
-  display: block;
+dialog .export-eyebrow {
+  margin: 0 35px 12px 0;
+  font-size: 9px;
+  letter-spacing: 1.4px;
+}
+.photo-save-guide {
   margin: 15px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  background: #fff9;
+}
+.photo-save-guide ol {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.8;
+}
+.photo-save-guide p {
+  margin: 6px 0 0;
+  line-height: 1.6;
+}
+dialog img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 46dvh;
+  object-fit: contain;
+  display: block;
+  margin: 15px auto;
+  -webkit-touch-callout: default;
+  touch-action: auto;
 }
 dialog .export {
   display: flex;
   justify-content: center;
+  min-height: 44px;
+  margin-top: 12px;
+}
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+#shareImage {
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.export-file-options {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.export-file-options summary {
+  cursor: pointer;
+  min-height: 32px;
+  padding: 6px 0;
+}
+dialog .export-help {
+  margin-bottom: 0;
+  line-height: 1.8;
 }
 .close {
   float: right;
