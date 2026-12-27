@@ -312,3 +312,11 @@ footer .analytics-choice button[aria-pressed="true"] {
 footer .analytics-choice a {
   color: inherit;
 }
+footer [data-mina-consent] { margin: 8px 0; overflow-wrap: anywhere; }
+footer [data-mina-consent] [hidden] { display: none; }
+footer [data-mina-consent] .mina-choice { max-width: 100%; white-space: normal; margin: 4px 0; }
+footer [data-mina-consent] .mina-details { display: block; line-height: 1.8; }
+footer [data-mina-consent] .mina-details[hidden] { display: none; }
+footer [data-mina-consent] label { display: block; padding: 10px 0; cursor: pointer; }
+footer [data-mina-consent] input { vertical-align: middle; accent-color: var(--ink); }
+footer [data-mina-consent] :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

@@ -11,35 +11,14 @@
     <link rel="stylesheet" href="style.css?v=20261210-photos-save" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' https://www.youtube.com https://www.googletagmanager.com 'sha256-Ec1Imlbk+c0eIxxPWwqwPwBGjyn3kYV1yXY3NG6+aEY=' 'sha256-F28V1XHvCzMB9n3O5Qnp8rL+038M8E7qcaIavEBefC4=' 'sha256-J+r1UJ6Q9WfO/IqdD1duCTocOBz+OaVF11JnQKe06K4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' https://www.youtube.com https://www.googletagmanager.com 'sha256-J+r1UJ6Q9WfO/IqdD1duCTocOBz+OaVF11JnQKe06K4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.google-analytics.com https://*.googletagmanager.com; font-src 'self'; frame-src https://www.youtube-nocookie.com https://www.youtube.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; object-src 'none'; base-uri 'self'; form-action 'none'"
     />
     <meta
       name="description"
       content="白いウェスティ、OMOCHIとつくるアート。24の造形と8つの配色、写真と音楽を自由に重ねるインタラクティブな遊び場。"
     />
 
-    <!-- Preserve an existing analytics opt-out before loading the Google tag. -->
-    <script>
-      try {
-        window['ga-disable-G-Z6WH0VTYBB'] =
-          localStorage.getItem('omochi-touch-analytics-consent') === 'no';
-      } catch (_) {}
-      window.dataLayer = window.dataLayer || [];
-      (function () { window.dataLayer.push(arguments); })('set', {
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-        page_location: 'https://djnaoyaman.github.io/omochi-touch/',
-        page_referrer: ''
-      });
-    </script>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-Z6WH0VTYBB"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-Z6WH0VTYBB');
-    </script>
+    <script defer src="./mina-measure.js"></script>
     <link rel="canonical" href="https://djnaoyaman.github.io/omochi-touch/" />
     <meta name="robots" content="index,follow" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
@@ -88,7 +67,7 @@
     <link rel="mask-icon" href="assets/safari-pinned-tab.svg" color="#4c1269" />
     <link rel="manifest" href="site.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="OMOCHI" />
-    <link rel="stylesheet" href="launch.css?v=20261029-17" />
+    <link rel="stylesheet" href="launch.css?v=mina-2026-12-28" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"OMOCHI TOUCH","url":"https://djnaoyaman.github.io/omochi-touch/","description":"白いウェスティ、OMOCHIとつくるアート。24の造形と8つの配色、写真と音楽を自由に重ねるインタラクティブな遊び場。","applicationCategory":"DesignApplication","operatingSystem":"Any","inLanguage":"ja","creator":{"@type":"Person","name":"宮崎直哉","url":"https://djnaoyaman.github.io/profile.html"},"dateModified":"2026-10-31"}</script>
   </head>
   <body>
@@ -327,13 +306,11 @@
       <div class="footer-credit">
         ART DIRECTION & LOVE<br />
         <a href="https://djnaoyaman.github.io/profile.html" target="_blank" rel="noopener" class="credit-link">作者について ↗</a>
-        <div class="site-update">サイト最終更新：<time data-site-updated datetime="2026-12-10">2026年12月10日（JST）</time></div>
+        <div class="site-update">サイト最終更新：<time data-site-updated datetime="2026-12-28">2026年12月28日（JST）</time></div>
         <details class="analytics-choice">
           <summary>プライバシー</summary>
-          <p>利用状況の把握にGoogle Analyticsを使用します。写真・入力した文字・作品は送信しません。広告向け連携は無効です。</p>
-          <p>このブラウザの計測は停止できます。停止中もGoogleタグは読み込まれますが、制作機能に影響はありません。過去に送信したデータは削除されません。</p>
-          <div><button id="allowAnalytics">計測を再開</button><button id="denyAnalytics">計測を停止</button></div>
-          <p id="analyticsStatus" role="status">設定を確認しています</p>
+          <p>アクセス解析は初期状態でオフです。過去に送信したデータは設定を変更しても削除されません。動画プレイヤーはアクセス解析の設定にかかわらずYouTubeに接続します。</p>
+          <div data-mina-consent></div>
           <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Googleのプライバシーポリシー ↗</a>
         </details>
       </div>
@@ -371,6 +348,6 @@
     <script src="music.js?v=20261029-15"></script>
     <script src="sound.js?v=20261029-9"></script>
     <script src="launch.js?v=20261029-6"></script>
-    <script src="analytics.js?v=20261029-16"></script>
+    <script src="analytics.js?v=mina-2026-12-28"></script>
   </body>
 </html>
