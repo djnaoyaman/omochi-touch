@@ -1,0 +1,37 @@
+{
+  "version": "2.1.0",
+  "site_url": "https://djnaoyaman.github.io/omochi-touch/",
+  "source_mode": "static",
+  "public_root": ".",
+  "analytics_mode": "consent",
+  "loader": "mina-measure.js",
+  "exclude": [
+    "tests",
+    "tools",
+    "scripts"
+  ],
+  "required_files": [
+    "index.html",
+    "sitemap.xml",
+    "robots.txt",
+    "mina-measure.js",
+    "app.js",
+    "music.js",
+    "style.css"
+  ],
+  "required_repo_files": [
+    ".github/workflows/profile-review.yml",
+    ".github/workflows/site-update-date.yml",
+    "tests/mina-measure.cjs",
+    "tests/site-update-browser.cjs"
+  ],
+  "live_samples": [
+    "mina-measure.js",
+    "app.js",
+    "music.js",
+    "style.css"
+  ],
+  "samples": [],
+  "interaction": "editor",
+  "selector": "#size"
+}
