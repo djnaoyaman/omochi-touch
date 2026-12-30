@@ -18,7 +18,7 @@ jobs:
       - run: npm install --no-save --ignore-scripts playwright@1.66.1
       - name: Prepare exact native Playwright browsers
         env:
-          IMAGE: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
+          IMAGE: mcr.microsoft.com/playwright/python:v1.66.1-resolute@sha256:ac14e069cc879c3cbefb2036ca24d44168cb3b260f06e2c7bb3a3e7ddc32e36c
         run: |
           set -euo pipefail
           docker pull --platform linux/amd64 "$IMAGE"
