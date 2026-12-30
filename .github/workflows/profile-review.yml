@@ -9,14 +9,70 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: python profile-check.py
-      - run: npm install --no-save --ignore-scripts playwright
-      - run: npx playwright install --with-deps chromium
-      - run: python -m http.server 8765 > /tmp/profile-server.log 2>&1 &
-      - run: node profile-browser.cjs
+      - run: npm install --no-save --ignore-scripts playwright@1.66.1
+      - name: Prepare exact native Playwright browsers
+        env:
+          IMAGE: mcr.microsoft.com/playwright/python:v1.66.1-resolute@sha256:ac14e069cc879c3cbefb2036ca24d44168cb3b260f06e2c7bb3a3e7ddc32e36c
+        run: |
+          set -euo pipefail
+          docker pull --platform linux/amd64 "$IMAGE"
+          NODE_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
+          test -x "$NODE_HOME/bin/npm"
+          docker run --rm -i --pull=never --network none --user "$(id -u):$(id -g)" --cap-drop=ALL --security-opt=no-new-privileges \
+            -e HOME=/tmp -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -e EXPECTED_NODE_VERSION="$(node -p process.versions.node)" -e EXPECTED_NPM_VERSION="$(npm --version)" \
+            -v "$NODE_HOME:/opt/mina-node:ro" -v "$GITHUB_WORKSPACE:/work:ro" -w /work \
+            --entrypoint /opt/mina-node/bin/node "$IMAGE" --input-type=commonjs - <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const {execFileSync} = require('node:child_process');
+          assert.match(fs.readFileSync('/etc/os-release', 'utf8'), /^VERSION_ID="26\.04"$/m);
+          assert.equal(process.arch, 'x64');
+          assert.equal(process.versions.node, process.env.EXPECTED_NODE_VERSION);
+          assert.equal(execFileSync(process.execPath, ['/opt/mina-node/lib/node_modules/npm/bin/npm-cli.js', '--version'], {encoding:'utf8'}).trim(), process.env.EXPECTED_NPM_VERSION);
+          for (const pkg of ['playwright', 'playwright-core']) {
+            assert.equal(require(pkg + '/package.json').version, '1.66.1');
+          }
+          const core = path.dirname(require.resolve('playwright-core/package.json'));
+          const {browsers} = JSON.parse(fs.readFileSync(path.join(core, 'browsers.json'), 'utf8'));
+          for (const [name, revision, version] of [['chromium','1260','161.0.8219.4'], ['chromium-headless-shell','1260','161.0.8219.4'], ['ffmpeg','1013']]) {
+            const b = browsers.find(x => x.name === name);
+            assert.equal(b.revision, revision);
+            if (version) assert.equal(b.browserVersion, version);
+            const dir = '/ms-playwright/' + name.replaceAll('-', '_') + '-' + revision;
+            assert.ok(fs.statSync(dir).isDirectory(), dir);
+            console.log(name, revision, b.browserVersion || '', dir);
+          }
+          fs.accessSync(require('playwright').chromium.executablePath(), fs.constants.X_OK);
+          console.log('Node', process.versions.node, 'npm', process.env.EXPECTED_NPM_VERSION, 'Python', execFileSync('python3', ['--version'], {encoding:'utf8'}).trim());
+          NODE
+          printf 'MINA_NATIVE_NODE_HOME=%s\nMINA_NATIVE_PW_IMAGE=%s\n' "$NODE_HOME" "$IMAGE" >> "$GITHUB_ENV"
+      - name: Run the existing profile browser review
+        run: |
+          set -euo pipefail
+          docker run --rm --pull=never --network none --init --shm-size=1g \
+            --user "$(id -u):$(id -g)" --cap-drop=ALL --security-opt=no-new-privileges \
+            -e HOME=/tmp -e CI=true -e PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \
+            -e PATH=/opt/mina-node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
+            -v "$MINA_NATIVE_NODE_HOME:/opt/mina-node:ro" -v "$GITHUB_WORKSPACE:/work" -w /work \
+            --entrypoint /bin/bash "$MINA_NATIVE_PW_IMAGE" -euc '
+              python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/profile-server.log 2>&1 &
+              server=$!
+              trap "kill $server 2>/dev/null || true" EXIT
+              for i in $(seq 1 50); do
+                if python3 -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8765/index.html\", timeout=1).close()"; then break; fi
+                sleep 0.1
+              done
+              python3 -c "import urllib.request; urllib.request.urlopen(\"http://127.0.0.1:8765/index.html\", timeout=1).close()"
+              node profile-browser.cjs
+            '
       - uses: actions/upload-artifact@v4
         with:
           name: profile-review
